@@ -18,6 +18,10 @@
 
 ---
 
+<p align="center">
+  <img src="assets/screenshot-chat.png" width="700" alt="ELINO Screenshot">
+</p>
+
 ELINO is an AI companion that lives on your desktop — not in a browser tab.
 
 It renders Live2D/VRM characters, connects to the LLM of your choice, and remembers you. Not just your last message, but conversations from weeks ago. It notices when you've been quiet and talks first. All memory stays on your machine.
