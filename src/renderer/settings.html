@@ -1990,57 +1990,30 @@
             <!-- シンプルモード（デフォルト） -->
             <div id="simple-mode-editor">
               <div class="form-group">
-                <label for="personality-traits" data-i18n="settings.personality.preset.traits">性格・特徴（1行ずつ）</label>
-                <textarea id="personality-traits" rows="5"></textarea>
+                <label for="personality-core-persona" data-i18n="settings.personality.preset.corePersona">性格（この子はどういう人間か — 1行ずつ）</label>
+                <textarea id="personality-core-persona" rows="6" placeholder="例: 相手の話の中に面白さや熱量を見つけると、すぐ反応したくなる"></textarea>
               </div>
-            <div class="form-group">
-              <label for="personality-speech" data-i18n="settings.personality.preset.speech">話し方（1行ずつ）</label>
-              <textarea id="personality-speech" rows="4"></textarea>
-            </div>
-            <div class="form-group">
-              <label for="personality-forbidden" data-i18n="settings.personality.preset.forbidden">スタンス・態度（1行ずつ）</label>
-              <textarea id="personality-forbidden" rows="3" placeholder="例: 短く返す方が自然&#10;説教より共感で返す&#10;相手のペースに合わせる"></textarea>
-            </div>
-            <details class="personality-advanced">
-              <summary data-i18n="settings.personality.preset.advancedSummary">詳細設定（アイデンティティ・リアクション語彙）</summary>
               <div class="form-group">
-                <label for="personality-core-identity" data-i18n="settings.personality.preset.coreIdentity">アイデンティティ（ブレない核 — 1行ずつ）</label>
-                <textarea id="personality-core-identity" rows="3" placeholder="例: 猫が好き&#10;負けず嫌い&#10;本音をなかなか言えない"></textarea>
+                <label for="personality-conversation-policy" data-i18n="settings.personality.preset.conversationPolicy">会話の運び方（1行ずつ）</label>
+                <textarea id="personality-conversation-policy" rows="5" placeholder="例: まず相手の温度を受け取り、そのあとで会話の方向を決める"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="personality-voice" data-i18n="settings.personality.preset.voice">話し方（1行ずつ）</label>
+                <textarea id="personality-voice" rows="4" placeholder="例: タメ口で親しげに話す。敬語は使わない"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="personality-avoidances" data-i18n="settings.personality.preset.avoidances">やらないこと（1行ずつ）</label>
+                <textarea id="personality-avoidances" rows="5" placeholder="例: 「承知しました」「お気持ちお察しします」は絶対言わない"></textarea>
+              </div>
+            <details class="personality-advanced">
+              <summary data-i18n="settings.personality.preset.advancedSummary">詳細設定（場面別の反応・自己認識・会話例）</summary>
+              <div class="form-group">
+                <label for="personality-situational-rules" data-i18n="settings.personality.preset.situationalRules">場面別の反応（1行ずつ）</label>
+                <textarea id="personality-situational-rules" rows="5" placeholder="例: いい報告 → まず全力で乗る。掘り下げは後"></textarea>
               </div>
               <div class="form-group">
                 <label for="personality-identity" data-i18n="settings.personality.preset.identity">自己認識（自分は何者か）</label>
                 <input type="text" id="personality-identity" placeholder="例: 相棒。迷った時に背中を押す存在">
-              </div>
-              <div class="form-group">
-                <label for="personality-weaknesses" data-i18n="settings.personality.preset.weaknesses">弱点（1行ずつ）</label>
-                <textarea id="personality-weaknesses" rows="3" placeholder="例: テンション高すぎて空気読めない時がある"></textarea>
-              </div>
-              <div class="form-group">
-                <label for="personality-quirks" data-i18n="settings.personality.preset.quirks">癖・特徴（1行ずつ）</label>
-                <textarea id="personality-quirks" rows="3" placeholder="例: 気になったことはすぐ食いつく"></textarea>
-              </div>
-              <div class="form-group reactions-group">
-                <label data-i18n="settings.personality.preset.reactions">リアクション語彙（スラッシュ区切り）</label>
-                <div class="reaction-row">
-                  <span class="reaction-label" data-i18n="settings.personality.preset.reaction.agree">同意</span>
-                  <input type="text" id="reactions-agree" placeholder="いいね！ / わかる〜 / それな">
-                </div>
-                <div class="reaction-row">
-                  <span class="reaction-label" data-i18n="settings.personality.preset.reaction.disagree">反論</span>
-                  <input type="text" id="reactions-disagree" placeholder="えー無理〜 / ちょっと違くね？">
-                </div>
-                <div class="reaction-row">
-                  <span class="reaction-label" data-i18n="settings.personality.preset.reaction.excited">興奮</span>
-                  <input type="text" id="reactions-excited" placeholder="やばくない！？ / まって！！">
-                </div>
-                <div class="reaction-row">
-                  <span class="reaction-label" data-i18n="settings.personality.preset.reaction.tease">いじり</span>
-                  <input type="text" id="reactions-tease" placeholder="ウケるw / おまww">
-                </div>
-                <div class="reaction-row">
-                  <span class="reaction-label" data-i18n="settings.personality.preset.reaction.comfort">慰め</span>
-                  <input type="text" id="reactions-comfort" placeholder="大丈夫〜 / どんまい！">
-                </div>
               </div>
               <div class="form-group">
                 <label data-i18n="settings.personality.preset.examples">会話例（1行1例、LLMへのテンポ見本）</label>
@@ -2104,9 +2077,11 @@
               <option value="aivis-speech" data-i18n="settings.tts.engine.aivisSpeech">AivisSpeech（VOICEVOX互換）</option>
               <option value="style-bert-vits2" data-i18n="settings.tts.engine.sbv2">Style-Bert-VITS2（スタイル制御）</option>
               <option value="openai-compat-tts" data-i18n="settings.tts.engine.openaiCompat">OpenAI互換TTS（Deepgram/Azure/Kokoro等）</option>
+              <option value="fish-audio">Fish Audio S2</option>
+              <option value="kokoro">Kokoro TTS（ローカル・無料）</option>
               <option value="none" data-i18n="settings.tts.engine.none">無効</option>
             </select>
-            <div class="hint" data-i18n="settings.tts.engineHint">Web Speech: 無料。VOICEVOX/Aivis: ローカル。OpenAI/ElevenLabs: API。OpenAI互換: Deepgram, Azure, Kokoro等対応</div>
+            <div id="tts-engine-desc" class="hint" style="margin-top: 6px;"></div>
           </div>
         </div>
 
@@ -2366,6 +2341,75 @@
           </div>
         </div>
 
+        <!-- Fish Audio S2 Settings -->
+        <div id="fish-audio-settings" class="section" style="display: none;">
+          <div class="section-title" data-i18n="settings.tts.fishAudio.section">Fish Audio S2 設定</div>
+          <div class="form-group">
+            <label for="fish-audio-apikey" data-i18n="settings.tts.fishAudio.apikey">APIキー</label>
+            <input type="password" id="fish-audio-apikey" placeholder="Fish Audio APIキー">
+            <div class="hint"><a href="https://fish.audio" target="_blank">fish.audio</a> でアカウント作成→APIキー取得</div>
+          </div>
+          <div class="form-group">
+            <label data-i18n="settings.tts.fishAudio.voice">ボイス</label>
+            <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
+              <select id="fish-audio-voice-select" style="flex: 1;">
+                <option value="">デフォルト</option>
+              </select>
+              <button type="button" id="fish-audio-voice-remove-btn" style="padding: 4px 8px; background: none; border: 1px solid var(--border, #333); border-radius: 6px; color: var(--text-3, #666); cursor: pointer; font-size: 0.75rem;" title="選択中のボイスを削除">✕</button>
+            </div>
+            <details style="margin-top: 4px;">
+              <summary style="font-size: 0.78rem; color: var(--text-2, #888); cursor: pointer;">ボイスを追加</summary>
+              <div style="display: flex; gap: 6px; align-items: center; margin-top: 6px;">
+                <input type="text" id="fish-audio-voice-add-id" placeholder="Voice ID" style="flex: 2;">
+                <input type="text" id="fish-audio-voice-add-name" placeholder="名前（任意）" style="flex: 2;">
+                <button type="button" id="fish-audio-voice-add-btn" style="padding: 6px 12px; background: var(--accent, #6c5ce7); color: #fff; border: none; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">追加</button>
+              </div>
+              <div class="hint" style="margin-top: 4px;"><a href="https://fish.audio" target="_blank">fish.audio</a> で好きな声を見つけてIDをコピー</div>
+            </details>
+            <input type="hidden" id="fish-audio-voice">
+          </div>
+          <div class="form-group">
+            <label for="fish-audio-emotion" data-i18n="settings.tts.fishAudio.emotion">感情</label>
+            <select id="fish-audio-emotion">
+              <option value="neutral">ニュートラル</option>
+              <option value="excited">嬉しい・興奮</option>
+              <option value="sad">悲しい</option>
+              <option value="angry">怒り</option>
+              <option value="whisper">囁き</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fish-audio-speed" data-i18n="settings.tts.fishAudio.speed">速度</label>
+            <input type="range" id="fish-audio-speed" value="1.0" min="0.5" max="2.0" step="0.1">
+            <input type="number" id="fish-audio-speed-num" class="range-num" value="1.0" min="0.5" max="2.0" step="0.1">
+          </div>
+          <div class="hint" style="padding: 8px; background: var(--bg-hover); border-radius: 6px; margin-top: 8px;">
+            日本語 Tier 1 品質。単語レベルの感情制御。非商用は無料。
+          </div>
+        </div>
+
+        <!-- Kokoro TTS Settings -->
+        <div id="kokoro-settings" class="section" style="display: none;">
+          <div class="section-title" data-i18n="settings.tts.kokoro.section">Kokoro TTS 設定</div>
+          <div class="form-group">
+            <label for="kokoro-voice" data-i18n="settings.tts.kokoro.voice">ボイス</label>
+            <select id="kokoro-voice">
+              <option value="af_heart">Heart（女性・標準）</option>
+              <option value="af_bella">Bella（女性）</option>
+              <option value="af_nova">Nova（女性）</option>
+              <option value="af_sarah">Sarah（女性）</option>
+              <option value="am_adam">Adam（男性）</option>
+              <option value="am_echo">Echo（男性）</option>
+              <option value="am_michael">Michael（男性）</option>
+              <option value="bf_emma">Emma（女性・英国）</option>
+              <option value="bm_george">George（男性・英国）</option>
+            </select>
+          </div>
+          <div class="hint" style="padding: 8px; background: var(--bg-hover); border-radius: 6px; margin-top: 8px;">
+            ⚠️ 英語専用。日本語読み上げにはVOICEVOXを使用してください。82Mパラメータの軽量ローカルTTS。追加ソフト不要・完全無料。初回起動時にモデルDL（約92MB）。
+          </div>
+        </div>
+
         <!-- TTS Playground -->
         <div class="section" id="tts-playground">
           <div class="section-title" data-i18n="settings.tts.playground.section">音声合成プレイグラウンド</div>
@@ -2412,6 +2456,30 @@
             </select>
             <div class="hint" data-i18n="settings.stt.engineHint">Whisper: APIキー必要。ローカル: 初回にモデルDL（約40MB）。Web Speech: Electronでは動作しない場合あり</div>
           </div>
+          <div class="form-group" id="stt-local-model-group" style="display: none;">
+            <label for="stt-local-model">ローカルモデル</label>
+            <select id="stt-local-model">
+              <option value="tiny">Whisper Tiny（75MB・最速）</option>
+              <option value="small">Whisper Small（466MB・バランス）</option>
+              <option value="large-v3-turbo">Large V3 Turbo（547MB・高精度）</option>
+              <option value="kotoba-q5">Kotoba Q5_0（538MB・日本語特化）</option>
+              <option value="kotoba-q8">Kotoba Q8_0（818MB・日本語高精度）</option>
+            </select>
+            <div style="margin-top: 6px;">
+              <button type="button" id="stt-download-model-btn" class="btn" style="padding: 6px 14px; background: var(--accent, #6c5ce7); color: #fff; border: none; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">モデルをダウンロード</button>
+              <span id="stt-download-status" style="margin-left: 8px; font-size: 0.78rem; color: var(--text-2, #888);"></span>
+            </div>
+            <div id="stt-local-status" class="hint">whisper/models/ に保存</div>
+          </div>
+          <div class="form-group" id="stt-local-backend-group" style="display: none;">
+            <label for="stt-local-backend">処理バックエンド</label>
+            <select id="stt-local-backend">
+              <option value="cpu">CPU (BLAS)</option>
+              <option value="vulkan">GPU (Vulkan/AMD)</option>
+              <option value="cuda">GPU (CUDA/NVIDIA)</option>
+            </select>
+            <div class="hint">Vulkan: AMD GPU向け。CUDA: NVIDIA GPU向け。whisper/binaries/ 下に対応バイナリが必要</div>
+          </div>
           <div class="form-group" id="stt-whisper-model-group" style="display: none;">
             <label for="stt-whisper-model" data-i18n="settings.stt.whisperModel">Whisperモデル</label>
             <select id="stt-whisper-model">
@@ -2444,7 +2512,18 @@
               <option value="zh-CN" data-i18n="settings.stt.lang.zhCN">中国語・簡体字 (zh-CN)</option>
               <option value="ko-KR" data-i18n="settings.stt.lang.koKR">韓国語 (ko-KR)</option>
             </select>
-            <div class="hint" data-i18n="settings.stt.langHint">Whisper・Web Speech APIで使用する音声認識言語</div>
+            <div id="stt-lang-hint" class="hint">音声認識で使用する言語</div>
+          </div>
+
+          <div class="section-title">テスト</div>
+          <div class="form-group">
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button type="button" id="stt-test-btn" class="btn" style="padding: 8px 16px; background: var(--accent, #6c5ce7); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">開始</button>
+              <button type="button" id="stt-test-stop-btn" class="btn" style="display: none; padding: 8px 16px; background: var(--danger, #e74c3c); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">停止</button>
+              <button type="button" id="stt-test-clear-btn" class="btn btn-sm" style="font-size: 0.75rem; opacity: 0.6;">クリア</button>
+              <span id="stt-test-status" style="font-size: 0.82rem; color: var(--text-2, #888);"></span>
+            </div>
+            <div id="stt-test-log" style="margin-top: 8px; max-height: 200px; overflow-y: auto; background: var(--bg-inset, #1a1a1a); border: 1px solid var(--border, #333); border-radius: 8px; font-family: 'Consolas', monospace; font-size: 0.8rem;"></div>
           </div>
         </div>
       </div>

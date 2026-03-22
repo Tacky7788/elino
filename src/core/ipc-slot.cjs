@@ -59,7 +59,7 @@ async function migrateToSlots() {
         if (profile.companionName) slotName = profile.companionName;
     } catch { /* デフォルト名を使用 */ }
 
-    let presetBase = 'friendly';
+    let presetBase = 'elino';
     try {
         const settings = await loadSettings();
         if (settings.activePersonalityPreset) presetBase = settings.activePersonalityPreset;

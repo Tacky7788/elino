@@ -153,7 +153,7 @@ function register(ipcMain, ctx) {
         if (builtin) {
             await ensureCompanionDir();
             await fs.writeFile(getFilePaths().PERSONALITY_FILE, JSON.stringify(builtin.personality, null, 2), 'utf-8');
-            console.log(`Personality preset applied: ${builtin.name}, traits=[${builtin.personality.traits.join(', ')}]`);
+            console.log(`Personality preset applied: ${builtin.name}, traits=[${(builtin.personality.corePersona || builtin.personality.traits || []).join(', ')}]`);
         } else {
             const customPresets = await _loadCustomPresets();
             const custom = customPresets.find(p => p.id === presetId);

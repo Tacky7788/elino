@@ -14,19 +14,13 @@ let modeLabelFreeEdit: HTMLSpanElement;
 let simpleModeEditor: HTMLDivElement;
 let freeEditModeEditor: HTMLDivElement;
 let personalityFreeEditTextarea: HTMLTextAreaElement;
-let personalityTraitsTextarea: HTMLTextAreaElement;
-let personalitySpeechTextarea: HTMLTextAreaElement;
-let personalityForbiddenTextarea: HTMLTextAreaElement;
-let personalityCoreIdentityTextarea: HTMLTextAreaElement;
+let personalityCorePersonaTextarea: HTMLTextAreaElement;
+let personalityConversationPolicyTextarea: HTMLTextAreaElement;
+let personalityVoiceTextarea: HTMLTextAreaElement;
+let personalityAvoidancesTextarea: HTMLTextAreaElement;
+let personalitySituationalRulesTextarea: HTMLTextAreaElement;
 let personalityIdentityInput: HTMLInputElement;
-let personalityWeaknessesTextarea: HTMLTextAreaElement;
-let personalityQuirksTextarea: HTMLTextAreaElement;
 let personalityExamplesTextarea: HTMLTextAreaElement;
-let reactionsAgreeInput: HTMLInputElement;
-let reactionsDisagreeInput: HTMLInputElement;
-let reactionsExcitedInput: HTMLInputElement;
-let reactionsTeaseInput: HTMLInputElement;
-let reactionsComfortInput: HTMLInputElement;
 let presetApplyBtn: HTMLButtonElement;
 let presetSaveBtn: HTMLButtonElement;
 let presetDeleteBtn: HTMLButtonElement;
@@ -62,23 +56,22 @@ function parseSlashList(val: string): string[] {
 }
 
 export function getEditorPersonality(): Personality {
+  const corePersona = personalityCorePersonaTextarea.value.split('\n').filter(l => l.trim());
+  const voice = personalityVoiceTextarea.value.split('\n').filter(l => l.trim());
+  const examples = personalityExamplesTextarea.value.split('\n').map(s => s.trim()).filter(Boolean);
   return {
-    traits: personalityTraitsTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
-    speechStyle: personalitySpeechTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
-    guidance: personalityForbiddenTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
-    coreIdentity: personalityCoreIdentityTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
+    // New structure
+    corePersona,
+    conversationPolicy: personalityConversationPolicyTextarea.value.split('\n').filter(l => l.trim()),
+    voice,
+    avoidances: personalityAvoidancesTextarea.value.split('\n').filter(l => l.trim()),
+    situationalRules: personalitySituationalRulesTextarea.value.split('\n').filter(l => l.trim()),
     identity: personalityIdentityInput.value.trim() || undefined,
-    weaknesses: personalityWeaknessesTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
-    quirks: personalityQuirksTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
-    reactions: {
-      agree: parseSlashList(reactionsAgreeInput.value),
-      disagree: parseSlashList(reactionsDisagreeInput.value),
-      excited: parseSlashList(reactionsExcitedInput.value),
-      tease: parseSlashList(reactionsTeaseInput.value),
-      comfort: parseSlashList(reactionsComfortInput.value),
-    },
-    exampleConversation: personalityExamplesTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
-    conversationExamples: personalityExamplesTextarea.value.split('\n').map(s => s.trim()).filter(Boolean),
+    conversationExamples: examples,
+    exampleConversation: examples,
+    // Legacy compatibility — selfGrowth still references these
+    traits: corePersona,
+    speechStyle: voice,
   };
 }
 
@@ -101,19 +94,13 @@ function handlePersonalityModeSwitch(newMode: 'simple' | 'freeEdit') {
 function loadPersonalityIntoEditor(personality: Personality) {
   const isEn = getLocale() === 'en';
   const p = personality as any;
-  personalityTraitsTextarea.value = (isEn && p.traitsEn ? p.traitsEn : personality.traits)?.join('\n') || '';
-  personalitySpeechTextarea.value = (isEn && p.speechStyleEn ? p.speechStyleEn : personality.speechStyle)?.join('\n') || '';
-  personalityForbiddenTextarea.value = (isEn && p.guidanceEn ? p.guidanceEn : (personality.guidance || personality.forbidden))?.join('\n') || '';
-  personalityCoreIdentityTextarea.value = (isEn && p.coreIdentityEn ? p.coreIdentityEn : personality.coreIdentity)?.join('\n') || '';
+  personalityCorePersonaTextarea.value = (isEn && p.corePersonaEn ? p.corePersonaEn : (p.corePersona || p.traits))?.join('\n') || '';
+  personalityConversationPolicyTextarea.value = (isEn && p.conversationPolicyEn ? p.conversationPolicyEn : p.conversationPolicy)?.join('\n') || '';
+  personalityVoiceTextarea.value = (isEn && p.voiceEn ? p.voiceEn : (p.voice || p.speechStyle))?.join('\n') || '';
+  personalityAvoidancesTextarea.value = (isEn && p.avoidancesEn ? p.avoidancesEn : p.avoidances)?.join('\n') || '';
+  personalitySituationalRulesTextarea.value = (isEn && p.situationalRulesEn ? p.situationalRulesEn : p.situationalRules)?.join('\n') || '';
   personalityIdentityInput.value = (isEn && p.identityEn) ? p.identityEn : (personality.identity || '');
-  personalityWeaknessesTextarea.value = (isEn && p.weaknessesEn ? p.weaknessesEn : personality.weaknesses)?.join('\n') || '';
-  personalityQuirksTextarea.value = (isEn && p.quirksEn ? p.quirksEn : personality.quirks)?.join('\n') || '';
-  reactionsAgreeInput.value = (isEn && p.reactionsEn?.agree ? p.reactionsEn.agree : personality.reactions?.agree)?.join(' / ') || '';
-  reactionsDisagreeInput.value = (isEn && p.reactionsEn?.disagree ? p.reactionsEn.disagree : personality.reactions?.disagree)?.join(' / ') || '';
-  reactionsExcitedInput.value = (isEn && p.reactionsEn?.excited ? p.reactionsEn.excited : personality.reactions?.excited)?.join(' / ') || '';
-  reactionsTeaseInput.value = (isEn && p.reactionsEn?.tease ? p.reactionsEn.tease : personality.reactions?.tease)?.join(' / ') || '';
-  reactionsComfortInput.value = (isEn && p.reactionsEn?.comfort ? p.reactionsEn.comfort : personality.reactions?.comfort)?.join(' / ') || '';
-  personalityExamplesTextarea.value = (isEn && p.conversationExamplesEn ? p.conversationExamplesEn : (p.conversationExamples || personality.exampleConversation))?.join('\n') || '';
+  personalityExamplesTextarea.value = (isEn && p.conversationExamplesEn ? p.conversationExamplesEn : (p.conversationExamples || p.exampleConversation))?.join('\n') || '';
   personalityFreeEditTextarea.value = (isEn && p.freeEditPromptEn) ? p.freeEditPromptEn : (personality.freeEditPrompt || '');
 
   currentPersonalityMode = personality.mode || 'simple';
@@ -397,19 +384,13 @@ export async function initTab(settings: Settings): Promise<void> {
   simpleModeEditor = document.getElementById('simple-mode-editor') as HTMLDivElement;
   freeEditModeEditor = document.getElementById('free-edit-mode-editor') as HTMLDivElement;
   personalityFreeEditTextarea = document.getElementById('personality-free-edit') as HTMLTextAreaElement;
-  personalityTraitsTextarea = document.getElementById('personality-traits') as HTMLTextAreaElement;
-  personalitySpeechTextarea = document.getElementById('personality-speech') as HTMLTextAreaElement;
-  personalityForbiddenTextarea = document.getElementById('personality-forbidden') as HTMLTextAreaElement;
-  personalityCoreIdentityTextarea = document.getElementById('personality-core-identity') as HTMLTextAreaElement;
+  personalityCorePersonaTextarea = document.getElementById('personality-core-persona') as HTMLTextAreaElement;
+  personalityConversationPolicyTextarea = document.getElementById('personality-conversation-policy') as HTMLTextAreaElement;
+  personalityVoiceTextarea = document.getElementById('personality-voice') as HTMLTextAreaElement;
+  personalityAvoidancesTextarea = document.getElementById('personality-avoidances') as HTMLTextAreaElement;
+  personalitySituationalRulesTextarea = document.getElementById('personality-situational-rules') as HTMLTextAreaElement;
   personalityIdentityInput = document.getElementById('personality-identity') as HTMLInputElement;
-  personalityWeaknessesTextarea = document.getElementById('personality-weaknesses') as HTMLTextAreaElement;
-  personalityQuirksTextarea = document.getElementById('personality-quirks') as HTMLTextAreaElement;
   personalityExamplesTextarea = document.getElementById('personality-examples') as HTMLTextAreaElement;
-  reactionsAgreeInput = document.getElementById('reactions-agree') as HTMLInputElement;
-  reactionsDisagreeInput = document.getElementById('reactions-disagree') as HTMLInputElement;
-  reactionsExcitedInput = document.getElementById('reactions-excited') as HTMLInputElement;
-  reactionsTeaseInput = document.getElementById('reactions-tease') as HTMLInputElement;
-  reactionsComfortInput = document.getElementById('reactions-comfort') as HTMLInputElement;
   presetApplyBtn = document.getElementById('preset-apply-btn') as HTMLButtonElement;
   presetSaveBtn = document.getElementById('preset-save-btn') as HTMLButtonElement;
   presetDeleteBtn = document.getElementById('preset-delete-btn') as HTMLButtonElement;
