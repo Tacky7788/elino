@@ -123,6 +123,8 @@ export async function createWebAdapter(): Promise<ElectronAPI> {
     sttTranscribeLocal: (pcm, lang) =>
       ipc('stt:transcribe-local', { audio: Array.from(new Uint8Array(pcm)), lang }),
     sttLocalModelStatus: () => ipc('stt:local-model-status'),
+    whisperTranscribe: async () => { throw new Error('whisper-cli not available on web'); },
+    whisperCheck: async () => ({ available: false, models: [] }),
 
     // --- TTS ---
     ttsOpenaiSynthesize: (p) => ipc('tts:openai-synthesize', p),
@@ -138,6 +140,9 @@ export async function createWebAdapter(): Promise<ElectronAPI> {
     aivisSpeechSynthesizeWithPhonemes: (p) => ipc('aivis-speech:synthesize-with-phonemes', p),
     styleBertVits2Check: () => ipc('style-bert-vits2:check'),
     styleBertVits2Synthesize: (p) => ipc('style-bert-vits2:synthesize', p),
+    fishAudioSynthesize: (p) => ipc('fish-audio:synthesize', p),
+    fishAudioVoices: (p) => ipc('fish-audio:voices', p),
+    kokoroSynthesize: (p) => ipc('kokoro:synthesize', p),
 
     // --- File parsing ---
     parseFile: (filePath) => ipc('parse-file', filePath),

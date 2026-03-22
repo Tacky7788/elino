@@ -66,6 +66,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sttTranscribeLocal: (pcmData, lang) => ipcRenderer.invoke('stt:transcribe-local', pcmData, lang),
   sttLocalModelStatus: () => ipcRenderer.invoke('stt:local-model-status'),
 
+  // STT (whisper-cli local)
+  whisperTranscribe: (params) => ipcRenderer.invoke('whisper:transcribe', params),
+  whisperCheck: () => ipcRenderer.invoke('whisper:check'),
+  whisperDownloadModel: (params) => ipcRenderer.invoke('whisper:download-model', params),
+  onWhisperDownloadProgress: (callback) => ipcRenderer.on('whisper:download-progress', (_, data) => callback(data)),
+
   // TTS (OpenAI)
   ttsOpenaiSynthesize: (params) => ipcRenderer.invoke('tts:openai-synthesize', params),
 
@@ -90,6 +96,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Style-Bert-VITS2
   styleBertVits2Check: () => ipcRenderer.invoke('style-bert-vits2:check'),
   styleBertVits2Synthesize: (params) => ipcRenderer.invoke('style-bert-vits2:synthesize', params),
+
+  // Fish Audio S2
+  fishAudioSynthesize: (params) => ipcRenderer.invoke('fish-audio:synthesize', params),
+  fishAudioVoices: (params) => ipcRenderer.invoke('fish-audio:voices', params),
+  kokoroSynthesize: (params) => ipcRenderer.invoke('kokoro:synthesize', params),
 
   // File parsing
   parseFile: (filePath) => ipcRenderer.invoke('parse-file', filePath),

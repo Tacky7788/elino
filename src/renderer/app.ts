@@ -1386,7 +1386,14 @@ function initTTSAndLipSync() {
       engine: currentSettings.tts.engine,
       webSpeech: currentSettings.tts.webSpeech,
       voicevox: currentSettings.tts.voicevox,
-      openai: currentSettings.tts.openai ?? { voice: 'nova', model: 'tts-1', speed: 1.0 }
+      openai: currentSettings.tts.openai ?? { voice: 'nova', model: 'tts-1', speed: 1.0 },
+      elevenlabs: currentSettings.tts.elevenlabs,
+      googleTts: currentSettings.tts.googleTts,
+      aivisSpeech: currentSettings.tts.aivisSpeech,
+      styleBertVits2: currentSettings.tts.styleBertVits2,
+      openaiCompatTts: currentSettings.tts.openaiCompatTts,
+      fishAudio: currentSettings.tts.fishAudio ?? { apiKey: '', voiceId: '', speed: 1.0, emotion: 'neutral' },
+      kokoro: currentSettings.tts.kokoro ?? { voice: 'af_heart' },
     });
   }
 

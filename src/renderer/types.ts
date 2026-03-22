@@ -368,7 +368,7 @@ export interface Settings {
   language?: 'ja' | 'en';
   tts?: {
     enabled: boolean;
-    engine: 'web-speech' | 'voicevox' | 'openai' | 'elevenlabs' | 'google-tts' | 'aivis-speech' | 'style-bert-vits2' | 'openai-compat-tts' | 'none';
+    engine: 'web-speech' | 'voicevox' | 'openai' | 'elevenlabs' | 'google-tts' | 'aivis-speech' | 'style-bert-vits2' | 'openai-compat-tts' | 'fish-audio' | 'kokoro' | 'none';
     webSpeech: { lang: string; rate: number; pitch: number };
     voicevox: { baseUrl: string; speakerId: number; speed?: number; pitch?: number; intonationScale?: number };
     openai?: { voice: string; model: string; speed: number };
@@ -377,6 +377,8 @@ export interface Settings {
     aivisSpeech?: { baseUrl: string; speakerId: number; speed: number; pitch: number; intonationScale?: number };
     styleBertVits2?: { baseUrl: string; modelId: number; speakerId: number; style: string; styleWeight: number; language: string; speed: number };
     openaiCompatTts?: { baseUrl: string; apiKey: string; model: string; voice: string; speed: number };
+    fishAudio?: { apiKey: string; voiceId: string; speed: number; emotion: string };
+    kokoro?: { voice: string };
   };
   stt?: {
     enabled: boolean;
@@ -586,6 +588,9 @@ export interface ElectronAPI {
   sttTranscribe: (audioBuffer: ArrayBuffer, lang: string, mimeType?: string, whisperModel?: string) => Promise<string>;
   sttTranscribeLocal: (pcmData: ArrayBuffer, lang: string) => Promise<string>;
   sttLocalModelStatus: () => Promise<{ loaded: boolean; loading: boolean; modelId: string }>;
+  // STT (whisper-cli local)
+  whisperTranscribe: (params: { wavBuffer: ArrayBuffer; model?: string; prompt?: string }) => Promise<string>;
+  whisperCheck: () => Promise<{ available: boolean; models: string[] }>;
   // TTS (OpenAI)
   ttsOpenaiSynthesize: (params: { text: string; voice: string; model: string; speed: number }) => Promise<ArrayBuffer>;
   // TTS (ElevenLabs)
@@ -605,6 +610,11 @@ export interface ElectronAPI {
   // Style-Bert-VITS2
   styleBertVits2Check: () => Promise<{ available: boolean; error?: string }>;
   styleBertVits2Synthesize: (params: { text: string; modelId: number; speakerId: number; style: string; styleWeight: number; language: string; speed: number }) => Promise<ArrayBuffer>;
+  // Fish Audio S2
+  fishAudioSynthesize: (params: { text: string; apiKey: string; voiceId: string; speed: number; emotion: string }) => Promise<ArrayBuffer>;
+  fishAudioVoices: (params: { apiKey: string }) => Promise<Array<{ id: string; name: string }>>;
+  // Kokoro TTS
+  kokoroSynthesize: (params: { text: string; voice: string }) => Promise<ArrayBuffer>;
   // File parsing
   parseFile: (filePath: string) => Promise<{ text: string; pageCount?: number }>;
   // Lip Sync IPC (chat → character window bridge)
