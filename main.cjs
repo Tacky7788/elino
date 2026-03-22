@@ -43,6 +43,7 @@ const {
     buildSystemPrompt, buildBroadcastSystemPrompt, buildProactiveSystemPrompt, buildStateMessage
 } = require("./src/core/prompt-builders.cjs");
 const { registerTtsHandlers } = require("./src/core/ipc-tts.cjs");
+const { registerSttHandlers } = require("./src/core/ipc-stt.cjs");
 // Google OAuth removed for public release (credentials were hardcoded)
 const googleOAuth = null;
 
@@ -517,6 +518,7 @@ process.on('unhandledRejection', (reason) => {
 brainTick.init(ctx);
 
 registerTtsHandlers(ipcMain, { loadConfig, loadSettings });
+registerSttHandlers(ipcMain);
 
 // ====== External API（ClaudeCode TTS連携） ======
 let externalApiServer = null;

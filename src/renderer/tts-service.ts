@@ -2,7 +2,7 @@
 
 import { platform } from './platform';
 
-export type TTSEngine = 'web-speech' | 'voicevox' | 'openai' | 'elevenlabs' | 'google-tts' | 'aivis-speech' | 'style-bert-vits2' | 'openai-compat-tts' | 'none';
+export type TTSEngine = 'web-speech' | 'voicevox' | 'openai' | 'elevenlabs' | 'google-tts' | 'aivis-speech' | 'style-bert-vits2' | 'openai-compat-tts' | 'fish-audio' | 'kokoro' | 'none';
 
 export interface TTSConfig {
   engine: TTSEngine;
@@ -54,6 +54,15 @@ export interface TTSConfig {
     voice: string;
     speed: number;
   };
+  fishAudio: {
+    apiKey: string;
+    voiceId: string;
+    speed: number;
+    emotion: string;
+  };
+  kokoro: {
+    voice: string;
+  };
 }
 
 export interface TTSCallbacks {
@@ -87,7 +96,9 @@ class TTSService {
     googleTts: { languageCode: 'ja-JP', voiceName: 'ja-JP-Neural2-B', speakingRate: 1.0, pitch: 0, useGeminiKey: true },
     aivisSpeech: { baseUrl: 'http://127.0.0.1:10101', speakerId: 0 },
     styleBertVits2: { baseUrl: 'http://127.0.0.1:5000', modelId: 0, speakerId: 0, style: 'Neutral', styleWeight: 5, language: 'JP', speed: 1.0 },
-    openaiCompatTts: { baseUrl: '', apiKey: '', model: 'tts-1', voice: 'alloy', speed: 1.0 }
+    openaiCompatTts: { baseUrl: '', apiKey: '', model: 'tts-1', voice: 'alloy', speed: 1.0 },
+    fishAudio: { apiKey: '', voiceId: '', speed: 1.0, emotion: 'neutral' },
+    kokoro: { voice: 'af_heart' }
   };
   private japaneseVoice: SpeechSynthesisVoice | null = null;
   private outputDeviceId: string = ''; // 空文字=デフォルトデバイス
@@ -197,6 +208,10 @@ class TTSService {
       await this.speakStyleBertVits2(text);
     } else if (this.config.engine === 'openai-compat-tts') {
       await this.speakOpenAICompat(text);
+    } else if (this.config.engine === 'fish-audio') {
+      await this.speakFishAudio(text);
+    } else if (this.config.engine === 'kokoro') {
+      await this.speakKokoro(text);
     } else {
       this.speakWebSpeech(text);
     }
@@ -482,6 +497,60 @@ class TTSService {
       await this.playCloudTTS(audioData, 'audio/mpeg', 'OpenAI互換TTS', text, cfg.speed);
     } catch (err) {
       console.error('OpenAI互換TTS合成エラー:', err);
+      console.warn('Web Speechにフォールバック');
+      this.speakWebSpeech(text);
+    }
+  }
+
+  // ====== Fish Audio S2 ======
+  private async speakFishAudio(text: string): Promise<void> {
+    const cfg = this.config.fishAudio;
+    if (!cfg.apiKey) {
+      console.warn('Fish Audio: APIキーが未設定');
+      this.speakWebSpeech(text);
+      return;
+    }
+
+    try {
+      const sentences = this.splitSentences(text);
+      if (sentences.length === 0) return;
+
+      for (const sentence of sentences) {
+        if (this.stopRequested) break;
+
+        const audioData: Buffer = await platform.fishAudioSynthesize({
+          text: sentence,
+          apiKey: cfg.apiKey,
+          voiceId: cfg.voiceId,
+          speed: cfg.speed,
+          emotion: cfg.emotion,
+        });
+
+        if (this.stopRequested) break;
+
+        this.callbacks.onStart?.();
+        window.dispatchEvent(new CustomEvent(TTS_PHONEME_READY_EVENT, {
+          detail: { type: 'fish-audio', text: sentence, rate: cfg.speed || 1.0 }
+        }));
+        await this.playCloudTTS(audioData, 'audio/mpeg', 'Fish Audio S2', sentence, cfg.speed);
+      }
+    } catch (err) {
+      console.error('Fish Audio合成エラー:', err);
+      console.warn('Web Speechにフォールバック');
+      this.speakWebSpeech(text);
+    }
+  }
+
+  // ====== Kokoro TTS（ローカル・完全無料） ======
+  private async speakKokoro(text: string): Promise<void> {
+    try {
+      const audioData = await platform.kokoroSynthesize({
+        text,
+        voice: this.config.kokoro.voice,
+      });
+      await this.playCloudTTS(audioData, 'audio/wav', 'kokoro', text, 1.0);
+    } catch (err) {
+      console.error('Kokoro TTS合成エラー:', err);
       console.warn('Web Speechにフォールバック');
       this.speakWebSpeech(text);
     }

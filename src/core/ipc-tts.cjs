@@ -105,6 +105,9 @@ async function synthesizeVoicevoxCompatible(baseUrl, text, speakerId, speed, pit
     return { audioBuffer, queryData };
 }
 
+// ====== Kokoro TTS キャッシュ ======
+let _kokoroInstance = null;
+
 // ====== ハンドラ登録 ======
 
 function registerTtsHandlers(ipcMain, { loadConfig, loadSettings }) {
@@ -481,6 +484,95 @@ function registerTtsHandlers(ipcMain, { loadConfig, loadSettings }) {
             return Buffer.from(arrayBuffer);
         } catch (err) {
             console.error('❌ Style-Bert-VITS2 error:', err);
+            throw err;
+        }
+    });
+    // ====== Fish Audio S2 ======
+
+    ipcMain.handle('fish-audio:synthesize', async (event, { text, apiKey, voiceId, speed, emotion }) => {
+        if (!apiKey) throw new Error('Fish Audio APIキーが設定されていません');
+
+        try {
+            // 感情タグをテキストに埋め込む
+            let processedText = text;
+            if (emotion && emotion !== 'neutral') {
+                processedText = `[${emotion}]${text}`;
+            }
+
+            const body = {
+                text: processedText,
+                format: 'mp3',
+                mp3_bitrate: 128,
+                chunk_length: 200,
+                latency: 'normal',
+            };
+            if (voiceId) body.reference_id = voiceId;
+
+            const response = await fetch('https://api.fish.audio/v1/tts', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(body),
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                throw new Error(`Fish Audio API error ${response.status}: ${errText}`);
+            }
+
+            const arrayBuffer = await response.arrayBuffer();
+            console.log('🐟 Fish Audio S2:', text.substring(0, 30) + '...');
+            return Buffer.from(arrayBuffer);
+        } catch (err) {
+            console.error('❌ Fish Audio error:', err);
+            throw err;
+        }
+    });
+
+    // ====== Kokoro TTS（ローカル・完全無料） ======
+
+    ipcMain.handle('kokoro:synthesize', async (event, { text, voice }) => {
+        try {
+            if (!_kokoroInstance) {
+                console.log('🔊 Kokoro TTS: モデル読み込み中...');
+                const { KokoroTTS } = await import('kokoro-js');
+                _kokoroInstance = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-ONNX', {
+                    dtype: 'q8',
+                    device: 'cpu',
+                });
+                console.log('✅ Kokoro TTS: モデル読み込み完了');
+            }
+
+            const selectedVoice = voice || 'af_heart';
+            const audio = await _kokoroInstance.generate(text, { voice: selectedVoice });
+            const wavBuffer = await audio.toWav();
+            console.log('🔊 Kokoro TTS:', text.substring(0, 30) + '...');
+            return Buffer.from(wavBuffer);
+        } catch (err) {
+            console.error('❌ Kokoro TTS error:', err);
+            throw err;
+        }
+    });
+
+    ipcMain.handle('fish-audio:voices', async (event, { apiKey }) => {
+        if (!apiKey) throw new Error('Fish Audio APIキーが設定されていません');
+
+        try {
+            const response = await fetch('https://api.fish.audio/model', {
+                headers: { 'Authorization': `Bearer ${apiKey}` },
+            });
+
+            if (!response.ok) throw new Error(`Fish Audio API error ${response.status}`);
+
+            const data = await response.json();
+            return (data.items || []).map(v => ({
+                id: v._id || v.id,
+                name: v.title || v.name || v._id,
+            }));
+        } catch (err) {
+            console.error('❌ Fish Audio voices error:', err);
             throw err;
         }
     });

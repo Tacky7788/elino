@@ -3,6 +3,40 @@ import { platform } from '../platform';
 import type { Settings } from '../types';
 import { t } from '../locales';
 import { syncSliders } from './shared';
+
+function pcmToWav(pcm: Float32Array, sampleRate: number): ArrayBuffer {
+  const numSamples = pcm.length;
+  const bitsPerSample = 16;
+  const byteRate = sampleRate * bitsPerSample / 8;
+  const dataSize = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, bitsPerSample, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  for (let i = 0; i < numSamples; i++) {
+    const s = Math.max(-1, Math.min(1, pcm[i]));
+    view.setInt16(44 + i * 2, Math.round(s * 32767), true);
+  }
+
+  return buffer;
+}
 import { getBroadcastState } from './tab-general';
 
 // STT DOM
@@ -10,6 +44,8 @@ let sttEnabledInput: HTMLInputElement;
 let sttEngineSelect: HTMLSelectElement;
 let sttWhisperModelGroup: HTMLDivElement;
 let sttWhisperModelSelect: HTMLSelectElement;
+let sttLocalModelGroup: HTMLDivElement;
+let sttLocalModelSelect: HTMLSelectElement;
 let sttAutoSendInput: HTMLInputElement;
 let sttAlwaysOnInput: HTMLInputElement;
 let sttLangSelect: HTMLSelectElement;
@@ -94,7 +130,21 @@ let _detectedVbCableId: string | null = null;
 let _useManualSelect = false;
 
 function updateSttWhisperModelVisibility() {
-  sttWhisperModelGroup.style.display = sttEngineSelect.value === 'whisper' ? '' : 'none';
+  const engine = sttEngineSelect.value;
+  sttWhisperModelGroup.style.display = engine === 'whisper' ? '' : 'none';
+  sttLocalModelGroup.style.display = engine === 'whisper-local' ? '' : 'none';
+  const backendGroup = document.getElementById('stt-local-backend-group');
+  if (backendGroup) backendGroup.style.display = engine === 'whisper-local' ? '' : 'none';
+
+  const langHint = document.getElementById('stt-lang-hint');
+  if (langHint) {
+    const hints: Record<string, string> = {
+      'whisper': 'OpenAI Whisper API で使用。APIキー必要（有料）',
+      'whisper-local': 'ローカル Whisper で使用。完全無料・オフライン対応。初回にモデルDL（75MB〜818MB）',
+      'web-speech': 'ブラウザ標準の音声認識。Electronでは動作しない場合あり',
+    };
+    langHint.textContent = hints[engine] || '';
+  }
 }
 
 function updateStreamingVisibility() {
@@ -257,6 +307,31 @@ export async function initTab(settings: Settings): Promise<void> {
   sttEngineSelect = document.getElementById('stt-engine') as HTMLSelectElement;
   sttWhisperModelGroup = document.getElementById('stt-whisper-model-group') as HTMLDivElement;
   sttWhisperModelSelect = document.getElementById('stt-whisper-model') as HTMLSelectElement;
+  sttLocalModelGroup = document.getElementById('stt-local-model-group') as HTMLDivElement;
+  sttLocalModelSelect = document.getElementById('stt-local-model') as HTMLSelectElement;
+
+  const sttLocalBackendGroup = document.getElementById('stt-local-backend-group') as HTMLDivElement;
+  const sttDownloadBtn = document.getElementById('stt-download-model-btn') as HTMLButtonElement;
+  const sttDownloadStatus = document.getElementById('stt-download-status') as HTMLSpanElement;
+
+  // Download model
+  sttDownloadBtn.addEventListener('click', async () => {
+    const modelId = sttLocalModelSelect.value;
+    const api = (window as any).electronAPI || (window.parent as any)?.electronAPI;
+    if (!api) return;
+    sttDownloadBtn.disabled = true;
+    sttDownloadStatus.textContent = 'ダウンロード中... 0%';
+    try {
+      api.onWhisperDownloadProgress?.((data: { modelId: string; progress: number }) => {
+        sttDownloadStatus.textContent = `ダウンロード中... ${data.progress}%`;
+      });
+      const result = await api.whisperDownloadModel({ modelId });
+      sttDownloadStatus.textContent = result === 'already exists' ? 'ダウンロード済み' : '完了!';
+    } catch (err) {
+      sttDownloadStatus.textContent = `エラー: ${err}`;
+    }
+    sttDownloadBtn.disabled = false;
+  });
   sttAutoSendInput = document.getElementById('stt-auto-send') as HTMLInputElement;
   sttAlwaysOnInput = document.getElementById('stt-always-on') as HTMLInputElement;
   sttLangSelect = document.getElementById('stt-lang') as HTMLSelectElement;
@@ -270,6 +345,126 @@ export async function initTab(settings: Settings): Promise<void> {
   sttWhisperModelSelect.value = (settings.stt as any)?.whisperModel ?? 'whisper-1';
   updateSttWhisperModelVisibility();
   sttEngineSelect.addEventListener('change', updateSttWhisperModelVisibility);
+
+  // STT Test
+  const sttTestBtn = document.getElementById('stt-test-btn') as HTMLButtonElement;
+  const sttTestStopBtn = document.getElementById('stt-test-stop-btn') as HTMLButtonElement;
+  const sttTestClearBtn = document.getElementById('stt-test-clear-btn') as HTMLButtonElement;
+  const sttTestStatus = document.getElementById('stt-test-status') as HTMLSpanElement;
+  const sttTestLog = document.getElementById('stt-test-log') as HTMLDivElement;
+  let sttTestStream: MediaStream | null = null;
+  let sttTestRunning = false;
+  let sttTestProcessor: ScriptProcessorNode | null = null;
+  let sttTestAudioCtx: AudioContext | null = null;
+
+  function addSttLog(text: string, isError = false) {
+    const now = new Date();
+    const time = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+    const entry = document.createElement('div');
+    entry.style.cssText = `padding: 5px 10px; border-bottom: 1px solid var(--border, #2a2a2a); display: flex; gap: 8px; align-items: baseline; animation: fadeIn 0.15s ease;`;
+    if (isError) entry.style.color = 'var(--danger, #e74c3c)';
+    entry.innerHTML = `<span style="color: var(--text-3, #555); font-size: 0.72rem; flex-shrink: 0;">${time}</span><span style="flex: 1; word-break: break-all;">${text}</span>`;
+    sttTestLog.prepend(entry);
+  }
+
+  sttTestBtn.addEventListener('click', async () => {
+    const engine = sttEngineSelect.value;
+    const api = (window as any).electronAPI || (window.parent as any)?.electronAPI;
+    if (!api) { addSttLog('electronAPI が見つかりません', true); return; }
+
+    try {
+      sttTestStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      sttTestAudioCtx = new AudioContext({ sampleRate: 16000 });
+      const source = sttTestAudioCtx.createMediaStreamSource(sttTestStream);
+      sttTestProcessor = sttTestAudioCtx.createScriptProcessor(4096, 1, 1);
+      sttTestRunning = true;
+
+      const buffer: Float32Array[] = [];
+      let isSpeaking = false;
+      let silenceCount = 0;
+      const VOICE_THRESHOLD = 0.008;
+      const SILENCE_FRAMES = 8; // ~400ms at 4096/16000
+      const MIN_FRAMES = 4;    // ~200ms minimum
+
+      sttTestProcessor.onaudioprocess = (e) => {
+        if (!sttTestRunning) return;
+        const data = e.inputBuffer.getChannelData(0);
+        const rms = Math.sqrt(data.reduce((sum, s) => sum + s * s, 0) / data.length);
+
+        if (rms >= VOICE_THRESHOLD) {
+          if (!isSpeaking) isSpeaking = true;
+          silenceCount = 0;
+          buffer.push(new Float32Array(data));
+        } else if (isSpeaking) {
+          buffer.push(new Float32Array(data));
+          silenceCount++;
+
+          if (silenceCount >= SILENCE_FRAMES && buffer.length >= MIN_FRAMES) {
+            // 発話終了 → 認識
+            const allData = buffer.splice(0);
+            const total = allData.reduce((s, a) => s + a.length, 0);
+            const merged = new Float32Array(total);
+            let offset = 0;
+            for (const chunk of allData) { merged.set(chunk, offset); offset += chunk.length; }
+
+            const t0 = performance.now();
+            sttTestStatus.textContent = '認識中...';
+
+            (async () => {
+              try {
+                let text = '';
+                if (engine === 'whisper-local') {
+                  const wavBuf = pcmToWav(merged, 16000);
+                  const model = sttLocalModelSelect?.value || 'tiny';
+                  const lang = sttLangSelect.value.split('-')[0] || 'ja';
+                  text = await api.whisperTranscribe({ wavBuffer: wavBuf, model, lang });
+                } else if (engine === 'whisper') {
+                  const wavBuf = pcmToWav(merged, 16000);
+                  const blob = new Blob([wavBuf], { type: 'audio/wav' });
+                  const arrayBuf = await blob.arrayBuffer();
+                  text = await api.sttTranscribe(arrayBuf, sttLangSelect.value.split('-')[0] || 'ja', 'audio/wav', sttWhisperModelSelect.value);
+                }
+                const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+                if (text && text.trim()) {
+                  addSttLog(`${text.trim()} <span style="color: var(--text-3, #555); font-size: 0.7rem;">${elapsed}s</span>`);
+                }
+                sttTestStatus.textContent = '待機中...';
+              } catch (err) {
+                addSttLog(`${err}`, true);
+                sttTestStatus.textContent = '待機中...';
+              }
+            })();
+
+            isSpeaking = false;
+            silenceCount = 0;
+          }
+        }
+      };
+
+      source.connect(sttTestProcessor);
+      sttTestProcessor.connect(sttTestAudioCtx.destination);
+
+      sttTestBtn.style.display = 'none';
+      sttTestStopBtn.style.display = '';
+      sttTestStatus.textContent = '待機中...';
+    } catch (err) {
+      addSttLog(`マイクエラー: ${err}`, true);
+    }
+  });
+
+  sttTestStopBtn.addEventListener('click', () => {
+    sttTestRunning = false;
+    if (sttTestProcessor) { sttTestProcessor.disconnect(); sttTestProcessor = null; }
+    if (sttTestAudioCtx) { sttTestAudioCtx.close(); sttTestAudioCtx = null; }
+    if (sttTestStream) { sttTestStream.getTracks().forEach(t => t.stop()); sttTestStream = null; }
+    sttTestBtn.style.display = '';
+    sttTestStopBtn.style.display = 'none';
+    sttTestStatus.textContent = '';
+  });
+
+  sttTestClearBtn.addEventListener('click', () => {
+    sttTestLog.innerHTML = '';
+  });
 
   // Streaming
   streamingEnabledInput = document.getElementById('streaming-enabled') as HTMLInputElement;

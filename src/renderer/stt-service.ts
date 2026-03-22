@@ -507,13 +507,20 @@ class STTService {
       let text = '';
 
       if (this.config.engine === 'whisper-local') {
-        // ローカルWhisper: PCM Float32に変換してから送信
+        // whisper-cli で認識（GPU対応・高速）
         const pcmData = await this.convertToFloat32PCM(audioBlob);
-        if (!api?.sttTranscribeLocal) {
+        if (api?.whisperTranscribe) {
+          // WAV 変換
+          const wavBuffer = this.pcmToWav(pcmData, 16000);
+          const lang = this.config.lang.split('-')[0] || 'ja';
+          text = await api.whisperTranscribe({ wavBuffer, model: 'tiny', lang });
+        } else if (api?.sttTranscribeLocal) {
+          // フォールバック: Transformers.js
+          const lang = this.config.lang.split('-')[0] || 'ja';
+          text = await api.sttTranscribeLocal(pcmData.buffer as ArrayBuffer, lang);
+        } else {
           throw new Error('ローカルWhisper APIが利用できません');
         }
-        const lang = this.config.lang.split('-')[0] || 'ja';
-        text = await api.sttTranscribeLocal(pcmData.buffer as ArrayBuffer, lang);
       } else {
         // Whisper API
         const arrayBuffer = await audioBlob.arrayBuffer();
@@ -562,6 +569,24 @@ class STTService {
     source.start();
     const resampled = await offlineCtx.startRendering();
     return resampled.getChannelData(0);
+  }
+
+  private pcmToWav(pcm: Float32Array, sampleRate: number): ArrayBuffer {
+    const numSamples = pcm.length;
+    const dataSize = numSamples * 2;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+    const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true);
+    w(8, 'WAVE'); w(12, 'fmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    w(36, 'data'); view.setUint32(40, dataSize, true);
+    for (let i = 0; i < numSamples; i++) {
+      view.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, pcm[i])) * 32767), true);
+    }
+    return buffer;
   }
 
   private isHallucination(text: string): boolean {

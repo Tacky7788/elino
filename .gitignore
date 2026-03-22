@@ -9,6 +9,10 @@ release/
 .env
 .env.local
 
+# Whisper STT (large binaries)
+whisper/models/
+whisper/binaries/
+
 # App logs
 app-log.txt
 .env.production
