@@ -518,7 +518,7 @@ process.on('unhandledRejection', (reason) => {
 brainTick.init(ctx);
 
 registerTtsHandlers(ipcMain, { loadConfig, loadSettings });
-registerSttHandlers(ipcMain);
+registerSttHandlers(ipcMain, ctx);
 
 // ====== External API（ClaudeCode TTS連携） ======
 let externalApiServer = null;

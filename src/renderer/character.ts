@@ -113,11 +113,51 @@ document.addEventListener('mousemove', (e) => {
 
   // ヒットテスト
   updateHitTest(e.clientX, e.clientY);
+
+  // マウス追従（gaze）- Live2Dレンダラーのみ対応
+  if (characterSettings?.gaze?.enabled !== false && renderer) {
+    const live2d = renderer as any;
+    if (typeof live2d.setGaze === 'function') {
+      live2d.setGaze(e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+    }
+  }
 });
+
+// --- 目線中心クリック待ちモード ---
+let gazeCenterMode = false;
+
+function enterGazeCenterMode(): void {
+  gazeCenterMode = true;
+  document.body.style.cursor = 'crosshair';
+  canvas.style.cursor = 'crosshair';
+  // クリックスルーを無効化（クリックを受け取る）
+  const api = (window as any).electronAPI;
+  if (api?.setIgnoreMouseEvents) {
+    api.setIgnoreMouseEvents(false);
+  }
+}
+
+function exitGazeCenterMode(): void {
+  gazeCenterMode = false;
+  document.body.style.cursor = '';
+  canvas.style.cursor = 'pointer';
+}
 
 // --- canvasイベントリスナー登録（canvas再作成時にも再登録可能）---
 function setupCanvasListeners(): void {
   canvas.addEventListener('mousedown', (e) => {
+    // 目線中心クリック待ちモード
+    if (gazeCenterMode) {
+      const x = e.clientX / window.innerWidth;
+      const y = e.clientY / window.innerHeight;
+      exitGazeCenterMode();
+      const api = (window as any).electronAPI;
+      if (api?.sendGazeCenterResult) {
+        api.sendGazeCenterResult(x, y);
+      }
+      return;
+    }
+
     if (!renderer) return;
     clickStartTime = Date.now();
     clickStartPos = { x: e.clientX, y: e.clientY };
@@ -255,6 +295,26 @@ async function initCharacter() {
         }
       });
       console.log('✅ Subtitle IPC: 字幕受信を登録');
+    }
+
+    // 目線中心クリック待ちモード
+    const api = (window as any).electronAPI;
+    if (api?.onGazeCenterMode) {
+      api.onGazeCenterMode(() => {
+        enterGazeCenterMode();
+      });
+    }
+
+    // グローバルカーソル追跡（ウィンドウ外でもマウス追従）
+    if (characterSettings?.gaze?.enabled !== false && api?.startGazePolling) {
+      api.startGazePolling();
+      api.onGazeCursorUpdate?.((x: number, y: number, w: number, h: number) => {
+        const live2d = renderer as any;
+        if (typeof live2d?.setGaze === 'function') {
+          live2d.setGaze(x, y, w, h);
+        }
+      });
+      console.log('✅ Gaze: グローバルカーソル追跡を開始');
     }
 
     canvas.style.display = 'block';

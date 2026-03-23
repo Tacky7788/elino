@@ -26,6 +26,7 @@ let anchorYInput: HTMLInputElement;
 let idleMotionInput: HTMLSelectElement;
 let tapMotionInput: HTMLSelectElement;
 let physicsEnabledInput: HTMLInputElement;
+let gazeEnabledInput: HTMLInputElement;
 let browseBtn: HTMLButtonElement;
 let lipsyncEnabledInput: HTMLInputElement;
 let lipsyncModeSelect: HTMLSelectElement;
@@ -75,6 +76,8 @@ let playAllMotionBtn: HTMLButtonElement;
 // State
 export let originalResolution = 2;
 export let originalModelType = 'live2d';
+let gazeCenterX = 0.5;
+let gazeCenterY = 0.3;
 let dragPadMode: 'position' | 'camera' = 'position';
 let currentEmotionMap: Record<string, EmotionMapEntry> = {};
 let currentStateMotionMap: Record<string, string> = {};
@@ -831,6 +834,15 @@ function collectCurrentCharacterSettings(): CharacterSettings {
     tapMotion: tapMotionInput.value || 'Tap@Body',
     modelType: modelTypeSelect.value as 'live2d' | 'vrm',
     physicsEnabled: physicsEnabledInput.checked,
+    gaze: {
+      enabled: gazeEnabledInput.checked,
+      eyeInfluence: 1.0,
+      headInfluence: 0.6,
+      bodyInfluence: 0.3,
+      smoothing: 0.15,
+      centerX: parseFloat((document.getElementById('gaze-center-x-input') as HTMLInputElement)?.value) || gazeCenterX,
+      centerY: parseFloat((document.getElementById('gaze-center-y-input') as HTMLInputElement)?.value) || gazeCenterY,
+    },
     stateMotionMap: { ...currentStateMotionMap },
     emotionMap: { ...currentEmotionMap },
     vrm: {
@@ -874,6 +886,14 @@ async function applyCharacterSettingsToForm(char: CharacterSettings) {
   idleMotionInput.value = char.idleMotion || '';
   tapMotionInput.value = char.tapMotion || '';
   physicsEnabledInput.checked = char.physicsEnabled !== false;
+  gazeEnabledInput.checked = char.gaze?.enabled !== false;
+  gazeCenterX = char.gaze?.centerX ?? 0.5;
+  gazeCenterY = char.gaze?.centerY ?? 0.3;
+  updateGazeCenterDisplay();
+  const gcxInput = document.getElementById('gaze-center-x-input') as HTMLInputElement;
+  const gcyInput = document.getElementById('gaze-center-y-input') as HTMLInputElement;
+  if (gcxInput) gcxInput.value = String(gazeCenterX);
+  if (gcyInput) gcyInput.value = String(gazeCenterY);
   lipsyncDisableMouthFormInput.checked = char.disableMouthForm ?? false;
   const vrm = char.vrm || { cameraDistance: 1.5, cameraHeight: 1.3, lightIntensity: 1.0, modelX: 0, modelY: 0 };
   vrmCameraDistanceInput.value = String(vrm.cameraDistance);
@@ -939,6 +959,14 @@ async function deleteSelectedModelPreset() {
   }
 }
 
+// ====== Gaze center display helper ======
+function updateGazeCenterDisplay(): void {
+  const display = document.getElementById('gaze-center-display');
+  if (display) {
+    display.textContent = `(${gazeCenterX.toFixed(2)}, ${gazeCenterY.toFixed(2)})`;
+  }
+}
+
 // ====== initTab ======
 export async function initTab(settings: Settings): Promise<void> {
   const char = settings.character || DEFAULT_CHARACTER;
@@ -962,6 +990,43 @@ export async function initTab(settings: Settings): Promise<void> {
   idleMotionInput = document.getElementById('idle-motion') as HTMLSelectElement;
   tapMotionInput = document.getElementById('tap-motion') as HTMLSelectElement;
   physicsEnabledInput = document.getElementById('physics-enabled') as HTMLInputElement;
+  gazeEnabledInput = document.getElementById('gaze-enabled') as HTMLInputElement;
+  // 目線中心設定ボタン
+  const gazeSetCenterBtn = document.getElementById('gaze-set-center-btn') as HTMLButtonElement;
+  if (gazeSetCenterBtn) {
+    gazeSetCenterBtn.addEventListener('click', async () => {
+      const originalText = gazeSetCenterBtn.textContent || '';
+      gazeSetCenterBtn.textContent = t('settings.character.display.gazeCenterWaiting');
+      gazeSetCenterBtn.disabled = true;
+      try {
+        const api = (window as any).electronAPI || (window.parent as any)?.electronAPI;
+        const result = await api?.sendGazeCenterRequest?.();
+        if (result && typeof result.x === 'number' && typeof result.y === 'number') {
+          gazeCenterX = result.x;
+          gazeCenterY = result.y;
+          updateGazeCenterDisplay();
+        }
+      } finally {
+        gazeSetCenterBtn.textContent = originalText;
+        gazeSetCenterBtn.disabled = false;
+      }
+    });
+  }
+  // 数値入力でも中心設定できるように
+  const gcxNumInput = document.getElementById('gaze-center-x-input') as HTMLInputElement;
+  const gcyNumInput = document.getElementById('gaze-center-y-input') as HTMLInputElement;
+  if (gcxNumInput) {
+    gcxNumInput.addEventListener('change', () => {
+      gazeCenterX = parseFloat(gcxNumInput.value) || 0.5;
+      updateGazeCenterDisplay();
+    });
+  }
+  if (gcyNumInput) {
+    gcyNumInput.addEventListener('change', () => {
+      gazeCenterY = parseFloat(gcyNumInput.value) || 0.3;
+      updateGazeCenterDisplay();
+    });
+  }
   browseBtn = document.getElementById('browse-btn') as HTMLButtonElement;
   lipsyncEnabledInput = document.getElementById('lipsync-enabled') as HTMLInputElement;
   lipsyncModeSelect = document.getElementById('lipsync-mode') as HTMLSelectElement;
@@ -1067,6 +1132,14 @@ export async function initTab(settings: Settings): Promise<void> {
   lipsyncScaleInput.value = String(char.lipSyncScale ?? 1.0);
   lipsyncScaleNumInput.value = String(char.lipSyncScale ?? 1.0);
   physicsEnabledInput.checked = char.physicsEnabled !== false;
+  gazeEnabledInput.checked = char.gaze?.enabled !== false;
+  gazeCenterX = char.gaze?.centerX ?? 0.5;
+  gazeCenterY = char.gaze?.centerY ?? 0.3;
+  updateGazeCenterDisplay();
+  const gcx2 = document.getElementById('gaze-center-x-input') as HTMLInputElement;
+  const gcy2 = document.getElementById('gaze-center-y-input') as HTMLInputElement;
+  if (gcx2) gcx2.value = String(gazeCenterX);
+  if (gcy2) gcy2.value = String(gazeCenterY);
 
   // Motion test buttons
   await updateMotionTestButtons(char.model.path);
@@ -1164,6 +1237,15 @@ export async function collectSettings(settings: Settings): Promise<void> {
     tapMotion: tapMotionInput.value || 'Tap@Body',
     modelType: modelTypeSelect.value as 'live2d' | 'vrm',
     physicsEnabled: physicsEnabledInput.checked,
+    gaze: {
+      enabled: gazeEnabledInput.checked,
+      eyeInfluence: 1.0,
+      headInfluence: 0.6,
+      bodyInfluence: 0.3,
+      smoothing: 0.15,
+      centerX: parseFloat((document.getElementById('gaze-center-x-input') as HTMLInputElement)?.value) || gazeCenterX,
+      centerY: parseFloat((document.getElementById('gaze-center-y-input') as HTMLInputElement)?.value) || gazeCenterY,
+    },
     disableMouthForm: lipsyncDisableMouthFormInput.checked,
     lipSyncScale: parseFloat(lipsyncScaleNumInput.value || lipsyncScaleInput.value) || 1.0,
     vrm: {
@@ -1219,6 +1301,7 @@ export async function resetToDefaults(): Promise<void> {
   idleMotionInput.value = DEFAULT_CHARACTER.idleMotion;
   tapMotionInput.value = DEFAULT_CHARACTER.tapMotion;
   physicsEnabledInput.checked = true;
+  gazeEnabledInput.checked = true;
   modelTypeSelect.value = 'vrm';
   updateModelTypeVisibility();
   vrmCameraDistanceInput.value = '1.5'; vrmCameraDistanceNumInput.value = '1.5';

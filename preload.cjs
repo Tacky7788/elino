@@ -72,6 +72,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   whisperDownloadModel: (params) => ipcRenderer.invoke('whisper:download-model', params),
   onWhisperDownloadProgress: (callback) => ipcRenderer.on('whisper:download-progress', (_, data) => callback(data)),
 
+  // STT (Groq Whisper Cloud)
+  groqWhisperTranscribe: (params) => ipcRenderer.invoke('groq-whisper:transcribe', params),
+
   // TTS (OpenAI)
   ttsOpenaiSynthesize: (params) => ipcRenderer.invoke('tts:openai-synthesize', params),
 
@@ -346,5 +349,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onSwitchDockedTab: (callback) => {
     ipcRenderer.removeAllListeners('switch-docked-tab');
     ipcRenderer.on('switch-docked-tab', (_, tabName) => callback(tabName));
+  },
+
+  // Gaze center: クリックで目線中心を設定
+  sendGazeCenterRequest: () => ipcRenderer.invoke('gaze:request-center'),
+  onGazeCenterMode: (callback) => {
+    ipcRenderer.removeAllListeners('gaze-center-mode');
+    ipcRenderer.on('gaze-center-mode', () => callback());
+  },
+  sendGazeCenterResult: (x, y) => ipcRenderer.send('gaze:center-result', x, y),
+  onGazeCenterResult: (callback) => {
+    ipcRenderer.removeAllListeners('gaze-center-result');
+    ipcRenderer.on('gaze-center-result', (_, result) => callback(result));
+  },
+  startGazePolling: () => ipcRenderer.send('gaze:start-polling'),
+  stopGazePolling: () => ipcRenderer.send('gaze:stop-polling'),
+  onGazeCursorUpdate: (callback) => {
+    ipcRenderer.removeAllListeners('gaze-cursor-update');
+    ipcRenderer.on('gaze-cursor-update', (_, x, y, w, h) => callback(x, y, w, h));
   },
 });

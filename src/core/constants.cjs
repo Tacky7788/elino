@@ -562,6 +562,13 @@ const DEFAULT_SETTINGS = {
         stateMotionMap: {},  // { talk: '/live2d/.../talk.motion3.json', thinking: '...' }
         modelType: 'vrm',
         physicsEnabled: true,
+        gaze: {
+            enabled: true,
+            eyeInfluence: 1.0,
+            headInfluence: 0.6,
+            bodyInfluence: 0.3,
+            smoothing: 0.15
+        },
         emotionMap: {
             happy:     { motion: '', label: 'happy', tags: ['joy', 'excited', 'shy', 'embarrassed'] },
             sad:       { motion: '', label: 'sad', tags: ['cry', 'depressed'] },

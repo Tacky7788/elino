@@ -2451,10 +2451,16 @@
             <label for="stt-engine" data-i18n="settings.stt.engine">音声認識エンジン</label>
             <select id="stt-engine">
               <option value="whisper" data-i18n="settings.stt.engine.whisper">OpenAI Whisper（API・高精度）</option>
+              <option value="groq-whisper" data-i18n="settings.stt.engine.groqWhisper">Groq Whisper（無料・高速・クラウド）</option>
               <option value="whisper-local" data-i18n="settings.stt.engine.whisperLocal">Whisper ローカル（無料・オフライン）</option>
               <option value="web-speech" data-i18n="settings.stt.engine.webSpeech">Web Speech API（ブラウザ標準）</option>
             </select>
             <div class="hint" data-i18n="settings.stt.engineHint">Whisper: APIキー必要。ローカル: 初回にモデルDL（約40MB）。Web Speech: Electronでは動作しない場合あり</div>
+          </div>
+          <div class="form-group" id="stt-groq-apikey-group" style="display: none;">
+            <label for="stt-groq-apikey" data-i18n="settings.stt.groqApiKey">Groq APIキー</label>
+            <input type="password" id="stt-groq-apikey" placeholder="gsk_..." autocomplete="off">
+            <div class="hint" data-i18n="settings.stt.groqApiKeyHint">console.groq.com で無料取得可。LLM設定のGroqキーと共通でもOK</div>
           </div>
           <div class="form-group" id="stt-local-model-group" style="display: none;">
             <label for="stt-local-model">ローカルモデル</label>
@@ -2710,6 +2716,25 @@
                 <input type="checkbox" id="physics-enabled" checked>
                 <span class="toggle-slider"></span>
               </label>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; justify-content: space-between;">
+              <label for="gaze-enabled" style="margin-bottom: 0;" data-i18n="settings.character.display.gazeEnabled">マウス追従（目線）</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="gaze-enabled" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="form-group" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <label style="margin-bottom: 0;" data-i18n="settings.character.display.gazeCenterLabel">目線の中心</label>
+              <span id="gaze-center-display" style="font-size: 12px; opacity: 0.7;"></span>
+              <button type="button" id="gaze-set-center-btn" class="btn btn-sm" style="margin-left: auto;" data-i18n="settings.character.display.gazeCenterBtn">クリックで設定</button>
+            </div>
+            <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+              <label style="margin-bottom: 0; min-width: 20px;">X</label>
+              <input type="number" id="gaze-center-x-input" min="0" max="1" step="0.05" value="0.5" style="width: 70px;">
+              <label style="margin-bottom: 0; min-width: 20px; margin-left: 8px;">Y</label>
+              <input type="number" id="gaze-center-y-input" min="0" max="1" step="0.05" value="0.3" style="width: 70px;">
             </div>
 
 

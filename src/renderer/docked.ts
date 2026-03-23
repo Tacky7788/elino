@@ -155,6 +155,38 @@ async function initCharacter() {
 
     canvas.style.display = 'block';
 
+    // 目線中心クリック待ちモード
+    let gazeCenterMode = false;
+    const dockedApi = (window as any).electronAPI;
+    if (dockedApi?.onGazeCenterMode) {
+      dockedApi.onGazeCenterMode(() => {
+        gazeCenterMode = true;
+        document.body.style.cursor = 'crosshair';
+        canvas.style.cursor = 'crosshair';
+      });
+    }
+    canvas.addEventListener('mousedown', (e) => {
+      if (!gazeCenterMode) return;
+      const x = e.clientX / window.innerWidth;
+      const y = e.clientY / window.innerHeight;
+      gazeCenterMode = false;
+      document.body.style.cursor = '';
+      canvas.style.cursor = '';
+      if (dockedApi?.sendGazeCenterResult) {
+        dockedApi.sendGazeCenterResult(x, y);
+      }
+    });
+
+    // マウス追従（gaze）- mousemoveでrendererのsetGazeを呼ぶ
+    document.addEventListener('mousemove', (e) => {
+      if (characterSettings?.gaze?.enabled !== false && renderer) {
+        const live2d = renderer as any;
+        if (typeof live2d.setGaze === 'function') {
+          live2d.setGaze(e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+        }
+      }
+    });
+
     // ペインリサイズ時にキャラクターを自動追従（debounce付き）
     if (charPane && renderer?.resize) {
       let resizeTimer: ReturnType<typeof setTimeout> | null = null;

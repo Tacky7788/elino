@@ -239,6 +239,16 @@ export interface EmotionMapEntry {
   tags: string[];   // AIタグのエイリアス
 }
 
+export interface GazeSettings {
+  enabled: boolean;       // default: true
+  eyeInfluence: number;   // 0-1, default: 1.0
+  headInfluence: number;  // 0-1, default: 0.6
+  bodyInfluence: number;  // 0-1, default: 0.3
+  smoothing: number;      // 0-1, default: 0.15
+  centerX?: number;       // 0-1, 画面幅の割合。default: 0.5（画面中央）
+  centerY?: number;       // 0-1, 画面高さの割合。default: 0.3（上寄り）
+}
+
 export interface CharacterSettings {
   window: { width: number; height: number; x?: number; y?: number };
   model: {
@@ -259,6 +269,7 @@ export interface CharacterSettings {
   disableMouthForm?: boolean;  // ParamMouthForm無効化（一部モデルで眉毛連動を防ぐ）
   emotionMap?: Record<string, EmotionMapEntry>;
   lipSyncScale?: number;  // リップシンク開口量スケール（0.0〜2.0, デフォルト1.0）
+  gaze?: GazeSettings;  // マウス追従（目線・頭・体）
   vrm?: {
     cameraDistance: number;
     cameraHeight: number;

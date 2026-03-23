@@ -413,6 +413,60 @@ function register(ipcMain, ctx) {
         const bounds = cw.getBounds();
         return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
     });
+
+    // 目線中心設定: settingsWindow → characterWindow へブリッジ
+    ipcMain.handle('gaze:request-center', () => {
+        return new Promise((resolve) => {
+            // dockedモードではdockedWindowを使う
+            const targetWin = ctx.dockedWindow || ctx.characterWindow;
+            if (!targetWin || targetWin.isDestroyed()) {
+                resolve(null);
+                return;
+            }
+            // characterWindowにクリック待ちモードを送る
+            targetWin.webContents.send('gaze-center-mode');
+
+            // 結果を一回限り受け取る
+            const handler = (event, x, y) => {
+                ipcMain.removeListener('gaze:center-result', handler);
+                resolve({ x, y });
+            };
+            ipcMain.on('gaze:center-result', handler);
+
+            // 30秒タイムアウト
+            setTimeout(() => {
+                ipcMain.removeListener('gaze:center-result', handler);
+                resolve(null);
+            }, 30000);
+        });
+    });
+
+    // グローバルカーソル追跡（ウィンドウ外でもマウス追従）
+    let gazePollingInterval = null;
+    function startGazePolling() {
+        if (gazePollingInterval) return;
+        gazePollingInterval = setInterval(() => {
+            const targetWin = ctx.dockedWindow || ctx.characterWindow;
+            if (!targetWin || targetWin.isDestroyed()) return;
+            const cursor = screen.getCursorScreenPoint();
+            const bounds = targetWin.getBounds();
+            // キャラウィンドウの左上からの相対座標
+            const relX = cursor.x - bounds.x;
+            const relY = cursor.y - bounds.y;
+            try {
+                targetWin.webContents.send('gaze-cursor-update', relX, relY, bounds.width, bounds.height);
+            } catch (e) { /* window destroyed */ }
+        }, 50); // 20fps
+    }
+    function stopGazePolling() {
+        if (gazePollingInterval) {
+            clearInterval(gazePollingInterval);
+            gazePollingInterval = null;
+        }
+    }
+    // gaze有効時にポーリング開始
+    ipcMain.on('gaze:start-polling', () => startGazePolling());
+    ipcMain.on('gaze:stop-polling', () => stopGazePolling());
 }
 
 async function createDockedWindow() {
