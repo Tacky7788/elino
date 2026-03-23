@@ -135,11 +135,14 @@ function updateSttWhisperModelVisibility() {
   sttLocalModelGroup.style.display = engine === 'whisper-local' ? '' : 'none';
   const backendGroup = document.getElementById('stt-local-backend-group');
   if (backendGroup) backendGroup.style.display = engine === 'whisper-local' ? '' : 'none';
+  const groqApiKeyGroup = document.getElementById('stt-groq-apikey-group');
+  if (groqApiKeyGroup) groqApiKeyGroup.style.display = engine === 'groq-whisper' ? '' : 'none';
 
   const langHint = document.getElementById('stt-lang-hint');
   if (langHint) {
     const hints: Record<string, string> = {
       'whisper': 'OpenAI Whisper API で使用。APIキー必要（有料）',
+      'groq-whisper': 'Groq Whisper API で使用。無料・高速。LLM設定のGroq APIキーを共有',
       'whisper-local': 'ローカル Whisper で使用。完全無料・オフライン対応。初回にモデルDL（75MB〜818MB）',
       'web-speech': 'ブラウザ標準の音声認識。Electronでは動作しない場合あり',
     };
@@ -343,6 +346,8 @@ export async function initTab(settings: Settings): Promise<void> {
   sttAlwaysOnInput.checked = settings.stt?.alwaysOn ?? false;
   sttLangSelect.value = settings.stt?.lang ?? 'ja-JP';
   sttWhisperModelSelect.value = (settings.stt as any)?.whisperModel ?? 'whisper-1';
+  const groqApiKeyInput = document.getElementById('stt-groq-apikey') as HTMLInputElement;
+  if (groqApiKeyInput) groqApiKeyInput.value = (settings.stt as any)?.groqApiKey ?? '';
   updateSttWhisperModelVisibility();
   sttEngineSelect.addEventListener('change', updateSttWhisperModelVisibility);
 
@@ -704,13 +709,15 @@ export async function initTab(settings: Settings): Promise<void> {
 
 export function collectSettings(settings: Settings): void {
   // STT
+  const groqApiKeyInput = document.getElementById('stt-groq-apikey') as HTMLInputElement;
   settings.stt = {
     enabled: sttEnabledInput.checked,
-    engine: sttEngineSelect.value as 'web-speech' | 'whisper' | 'whisper-local',
+    engine: sttEngineSelect.value as 'web-speech' | 'whisper' | 'whisper-local' | 'groq-whisper',
     autoSend: sttAutoSendInput.checked,
     alwaysOn: sttAlwaysOnInput.checked,
     lang: sttLangSelect.value,
     whisperModel: sttWhisperModelSelect.value,
+    groqApiKey: groqApiKeyInput?.value || '',
   } as any;
 
   // ClaudeCode

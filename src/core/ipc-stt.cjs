@@ -87,7 +87,34 @@ const MODEL_FILES = {
     'kotoba-q8': 'ggml-kotoba-v2.2-q8_0.bin',
 };
 
-function registerSttHandlers(ipcMain) {
+function registerSttHandlers(ipcMain, ctx) {
+    ipcMain.handle('groq-whisper:transcribe', async (event, { wavBuffer, lang }) => {
+        const settings = ctx?.getSettingsCache?.();
+        const apiKey = settings?.stt?.groqApiKey || settings?.providers?.groq?.apiKey;
+        if (!apiKey) throw new Error('Groq APIキーが設定されていません。STT設定またはLLM設定でGroq APIキーを入力してください');
+
+        const { Blob } = require('buffer');
+        const formData = new FormData();
+        const blob = new Blob([Buffer.from(wavBuffer)], { type: 'audio/wav' });
+        formData.append('file', blob, 'audio.wav');
+        formData.append('model', 'whisper-large-v3-turbo');
+        if (lang) formData.append('language', lang);
+        formData.append('response_format', 'text');
+
+        const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${apiKey}` },
+            body: formData,
+        });
+
+        if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`Groq Whisper error (${res.status}): ${errText.slice(0, 200)}`);
+        }
+
+        return (await res.text()).trim();
+    });
+
     ipcMain.handle('whisper:transcribe', async (event, { wavBuffer, model, prompt, lang }) => {
         const found = findWhisperCli();
         if (!found) {

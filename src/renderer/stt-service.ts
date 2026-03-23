@@ -4,7 +4,7 @@ import { platform } from './platform';
 
 export interface STTConfig {
   enabled: boolean;
-  engine: 'web-speech' | 'whisper' | 'whisper-local';
+  engine: 'web-speech' | 'whisper' | 'whisper-local' | 'groq-whisper';
   autoSend: boolean;
   alwaysOn: boolean;
   lang: string;
@@ -226,7 +226,7 @@ class STTService {
     if (this.config.engine === 'web-speech') {
       return this.startWebSpeech();
     } else {
-      // whisper / whisper-local 共通（MediaRecorder）
+      // whisper / whisper-local / groq-whisper 共通（MediaRecorder）
       return this.startWhisper();
     }
   }
@@ -521,6 +521,15 @@ class STTService {
         } else {
           throw new Error('ローカルWhisper APIが利用できません');
         }
+      } else if (this.config.engine === 'groq-whisper') {
+        // Groq Whisper Cloud（高速・無料）
+        const pcmData = await this.convertToFloat32PCM(audioBlob);
+        const wavBuffer = this.pcmToWav(pcmData, 16000);
+        if (!api?.groqWhisperTranscribe) {
+          throw new Error('Groq Whisper APIが利用できません');
+        }
+        const lang = this.config.lang.split('-')[0] || 'ja';
+        text = await api.groqWhisperTranscribe({ wavBuffer, lang });
       } else {
         // Whisper API
         const arrayBuffer = await audioBlob.arrayBuffer();
